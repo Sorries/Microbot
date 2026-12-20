@@ -5,6 +5,7 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.ObjectID1;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.eventbus.EventBus;
@@ -145,7 +146,14 @@ public class SalvagingScript extends Script {
     private boolean nearestActiveWreck() {
         //merchant ship active 60478 , inactive 60479
         Rs2TileObjectModel wreck = new Rs2TileObjectQueryable()
-                .withIds(ObjectID1.SAILING_MERCHANT_SHIPWRECK,ObjectID1.SAILING_SMALL_SHIPWRECK)
+                .withIds(ObjectID1.SAILING_SMALL_SHIPWRECK,
+                        ObjectID1.SAILING_FISHERMAN_SHIPWRECK,
+                        ObjectID1.SAILING_BARRACUDA_SHIPWRECK,
+                        ObjectID1.SAILING_LARGE_SHIPWRECK,
+                        ObjectID1.SAILING_PIRATE_SHIPWRECK,
+                        ObjectID1.SAILING_MERCENARY_SHIPWRECK,
+                        ObjectID1.SAILING_FREMENNIK_SHIPWRECK,
+                        ObjectID1.SAILING_MERCHANT_SHIPWRECK)
                 .nearestOnClientThread(15);
 
         return wreck != null;
@@ -389,6 +397,7 @@ public class SalvagingScript extends Script {
         occupiedCapacity = -1;
         totalCapacity = -1;
         randomTotalCapacity = -1;
+        hookID = -1;
         super.shutdown();
     }
 }
