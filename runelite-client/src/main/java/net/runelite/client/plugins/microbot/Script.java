@@ -26,6 +26,8 @@ import org.jetbrains.annotations.NotNull;
 import org.slf4j.event.Level;
 
 import java.lang.reflect.Field;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadFactory;
@@ -182,6 +184,14 @@ public abstract class Script extends Global implements IScript {
 
     @Getter
     protected static WorldPoint initialPlayerLocation;
+    private Instant startTime;
+
+    /**
+     * Returns the elapsed time since this script first entered its loop.
+     */
+    public Duration getRunTime() {
+        return startTime == null ? Duration.ZERO : Duration.between(startTime, Instant.now());
+    }
 
     /**
      * Cancel scheduled tasks, clear shared state, and reset helpers.
@@ -211,6 +221,7 @@ public abstract class Script extends Global implements IScript {
         if (scheduledFuture != null && !scheduledFuture.isDone()) {
             scheduledFuture.cancel(true);
         }
+        startTime = null;
     }
 
     /**
@@ -224,6 +235,9 @@ public abstract class Script extends Global implements IScript {
      * {@link Microbot#runEnergyThreshold} and no blocking interface is open (see {@link #isBlockingInterfaceOpen()}).
      */
     public boolean run() {
+        if (startTime == null) {
+            startTime = Instant.now();
+        }
         synchronized (lifecycleLock) {
             if (disposed || Thread.currentThread().isInterrupted()) {
                 return false;
