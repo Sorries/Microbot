@@ -608,7 +608,8 @@ public class MicrobotPlugin extends Plugin
 		{
 			MenuEntry entry =
 				Microbot.getClient().getMenu().createMenuEntry(-1)
-                    .setItemId(0)
+//                    .setItemId(0)
+					.setItemId(targetMenu.getItemId())
 					.setOption(targetMenu.getOption())
 					.setTarget(targetMenu.getTarget())
 					.setIdentifier(targetMenu.getIdentifier())

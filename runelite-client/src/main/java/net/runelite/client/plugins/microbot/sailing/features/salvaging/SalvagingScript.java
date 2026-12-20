@@ -34,6 +34,7 @@ public class SalvagingScript extends Script {
     private int occupiedCapacity = -1;
     private int totalCapacity = -1;
     private int randomTotalCapacity = -1;
+    private int hookID = -1;
 
     private final EventBus eventBus;
 
@@ -65,59 +66,67 @@ public class SalvagingScript extends Script {
     }
 
     public void run(SailingConfig config) {
+        /// config constant
+        if(config.useCustomHookID() && config.hookID() != 0) {
+            hookID = config.hookID();
+            //Microbot.log("Custom Hook ID is " + hookID);
+        }
 
         /// check cargo hold from opening widget
-        if (occupiedCapacity == -1 || totalCapacity == -1) {
-            Microbot.log("Opening Cargo Hold to check capacity");
-            openCargoHold();
-            sleep(2000,10000);
-            randomTotalCapacity = Rs2Random.betweenInclusive(totalCapacity/4, totalCapacity);
-            Microbot.log("Startup Occupied Capacity: " + occupiedCapacity + " / " + totalCapacity + " / " + randomTotalCapacity);
-            closeCargoHold();
-        }
-        /// check crystal extractor status
-        if (!crystalExtractorStatus()){
-            sleep(1000,5000);
-            activateCrystalExtractor();
+        if(config.cargoHold()) {
+            if (occupiedCapacity == -1 || totalCapacity == -1) {
+                Microbot.log("Opening Cargo Hold to check capacity");
+                openCargoHold();
+                sleep(2000, 10000);
+                randomTotalCapacity = Rs2Random.betweenInclusive(totalCapacity / 4, totalCapacity);
+                Microbot.log("Startup Occupied Capacity: " + occupiedCapacity + " / " + totalCapacity + " / " + randomTotalCapacity);
+                closeCargoHold();
+            }
         }
         /// if animating, wait until it finishes animating
         if (Rs2Player.isAnimating()) {
             return;
         }
-        /// if crystal extractor can be harvested
-        if(crystalExtractorStatus()){
-            sleep(1000,5000);
-            harvestCrystalExtractor();
-        }
-
-        ///  determine if cargo hold is full
-        if(!nearestNpcAnimating() && nearestActiveWreck()){
-            occupiedCapacity = totalCapacity;
-        }else if (Rs2Random.betweenInclusive(1,25) == 1)
-        {
-            sleep(1000,10000);
-            openCargoHold();
-            sleep(1000,5000);
-            Microbot.log("Random Occupied Capacity: " + occupiedCapacity + " / " + totalCapacity + " / " + randomTotalCapacity);
-            closeCargoHold();
-        }
-
-        // Todo : add cargo hold withdraw
-        if ( occupiedCapacity >= randomTotalCapacity) {
-            randomTotalCapacity = 0;
-            Microbot.log("Regular Occupied Capacity : " + occupiedCapacity + " / " + totalCapacity + " / " + randomTotalCapacity);
-            sleep(1000,5000);
-            openCargoHold();
-            sleep(1000,5000);
-            withdrawCargoHold();
-            sleep(1000,5000);
-            closeCargoHold();
-            if (occupiedCapacity<=28){
-                randomTotalCapacity = Rs2Random.betweenInclusive(totalCapacity/4, totalCapacity);
-                Microbot.log("New Random Capacity: "+ randomTotalCapacity);
+        if(config.crystalExtractor()) {
+            /// check crystal extractor status
+            if (!crystalExtractorStatus()) {
+                sleep(1000, 5000);
+                activateCrystalExtractor();
+            }
+            /// if crystal extractor can be harvested
+            if (crystalExtractorStatus()) {
+                sleep(1000, 5000);
+                harvestCrystalExtractor();
             }
         }
+        if(config.cargoHold()) {
+            ///  determine if cargo hold is full
+            if (!nearestNpcAnimating() && nearestActiveWreck()) {
+                occupiedCapacity = totalCapacity;
+            } else if (Rs2Random.betweenInclusive(1, 25) == 1) {
+                sleep(1000, 10000);
+                openCargoHold();
+                sleep(1000, 5000);
+                Microbot.log("Random Occupied Capacity: " + occupiedCapacity + " / " + totalCapacity + " / " + randomTotalCapacity);
+                closeCargoHold();
+            }
 
+            // Todo : add cargo hold withdraw
+            if (occupiedCapacity >= randomTotalCapacity) {
+                randomTotalCapacity = 0;
+                Microbot.log("Regular Occupied Capacity : " + occupiedCapacity + " / " + totalCapacity + " / " + randomTotalCapacity);
+                sleep(1000, 5000);
+                openCargoHold();
+                sleep(1000, 5000);
+                withdrawCargoHold();
+                sleep(1000, 5000);
+                closeCargoHold();
+                if (occupiedCapacity <= 28) {
+                    randomTotalCapacity = Rs2Random.betweenInclusive(totalCapacity / 4, totalCapacity);
+                    Microbot.log("New Random Capacity: " + randomTotalCapacity);
+                }
+            }
+        }
         ///  sorting salvage
         if(Rs2Inventory.isFull()){
             sleep(1000,5000);
@@ -136,7 +145,7 @@ public class SalvagingScript extends Script {
     private boolean nearestActiveWreck() {
         //merchant ship active 60478 , inactive 60479
         Rs2TileObjectModel wreck = new Rs2TileObjectQueryable()
-                .withId(ObjectID1.SAILING_MERCHANT_SHIPWRECK)
+                .withIds(ObjectID1.SAILING_MERCHANT_SHIPWRECK,ObjectID1.SAILING_SMALL_SHIPWRECK)
                 .nearestOnClientThread(15);
 
         return wreck != null;
@@ -293,18 +302,22 @@ public class SalvagingScript extends Script {
     }
 
     private void salvaging(SailingConfig config){
-        if(Rs2Inventory.count("salvage") > 0){
-            Microbot.log("Sorting salvage 1 " + Rs2Inventory.count("salvage"));
-            sleep(1000,5000);
-            sortSalvage();
+        if(config.salvagingStation()) {
+            if (Rs2Inventory.count("salvage") > 0) {
+                Microbot.log("Sorting salvage 1 " + Rs2Inventory.count("salvage"));
+                sleep(1000, 5000);
+                sortSalvage();
+            }
         }
-        if (Rs2Inventory.count("grimy")>0) {
-            Microbot.log("Filling herb sack" + Rs2Inventory.count("grimy"));
-            sleep(1000,5000);
-            Rs2Inventory.interact("herb sack","Fill");
-            Rs2Inventory.waitForInventoryChanges(500);
+        if(config.herbSack()) {
+            if (Rs2Inventory.count("grimy") > 0) {
+                Microbot.log("Filling herb sack" + Rs2Inventory.count("grimy"));
+                sleep(1000, 5000);
+                Rs2Inventory.interact("herb sack", "Fill");
+                Rs2Inventory.waitForInventoryChanges(500);
+            }
         }
-        if(Rs2Inventory.count("salvage") <= 0){
+        if(config.dropALL() || Rs2Inventory.count("salvage") <= 0){
             Microbot.log("Dropping salvage "+ Rs2Inventory.count("salvage"));
             sleep(2000,10000);
             dropItems(config);
@@ -333,9 +346,13 @@ public class SalvagingScript extends Script {
     }
 
     private boolean deployHook() {
+        int targetHookId = hookID != -1
+                ? hookID
+                : ObjectID1.SALVAGING_HOOK_LARGE_RUNE_B;
+
         Rs2TileObjectModel hook = new Rs2TileObjectQueryable()
                 .fromWorldView()
-                .withId(ObjectID1.SALVAGING_HOOK_LARGE_RUNE_B)
+                .withId(targetHookId)
                 .firstOnClientThread();
 
         if (hook == null) {

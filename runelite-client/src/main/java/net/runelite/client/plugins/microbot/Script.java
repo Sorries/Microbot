@@ -18,6 +18,7 @@ import net.runelite.client.plugins.microbot.util.antiban.SessionFatigue;
 import net.runelite.client.plugins.microbot.util.input.InputArbiter;
 import net.runelite.client.plugins.microbot.util.inventory.Rs2Inventory;
 import net.runelite.client.plugins.microbot.util.keyboard.Rs2Keyboard;
+import net.runelite.client.plugins.microbot.util.math.Rs2Random;
 import net.runelite.client.plugins.microbot.util.player.Rs2Player;
 import net.runelite.client.plugins.microbot.util.walker.Rs2PathApi;
 import net.runelite.client.plugins.microbot.util.walker.Rs2Walker;
@@ -258,10 +259,12 @@ public abstract class Script extends Global implements IScript {
 
         if (Microbot.isLoggedIn() && !Rs2Player.hasCompletedTutorialIsland())
             return isGameReady();
-
-        if (Rs2Player.hasCompletedTutorialIsland() && Microbot.getBlockingEventManager().shouldBlockAndProcess()) {
-            // A blocking event was found & is executing
-            return false;
+        // Add a small delay to ensure the client has fully loaded
+        if (Microbot.getLoginTime().toSeconds() > Rs2Random.betweenInclusive(3,5)) {
+            if (Rs2Player.hasCompletedTutorialIsland() && Microbot.getBlockingEventManager().shouldBlockAndProcess()) {
+                // A blocking event was found & is executing
+                return false;
+            }
         }
         // The arbiter keeps its own flag, so a takeover idles every script through the gate that
         // already exists, cancelling nothing.
