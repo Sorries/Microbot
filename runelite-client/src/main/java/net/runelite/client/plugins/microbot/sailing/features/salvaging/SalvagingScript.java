@@ -154,7 +154,7 @@ public class SalvagingScript extends Script {
                         ObjectID1.SAILING_MERCENARY_SHIPWRECK,
                         ObjectID1.SAILING_FREMENNIK_SHIPWRECK,
                         ObjectID1.SAILING_MERCHANT_SHIPWRECK)
-                .nearestOnClientThread(15);
+                .nearestOnClientThread(12);
 
         return wreck != null;
     }
